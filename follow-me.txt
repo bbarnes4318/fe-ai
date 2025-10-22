@@ -1,0 +1,206 @@
+You are an expert full-stack developer specializing in Vapi.ai voice AI integrations, Node.js/Express backends, PostgreSQL databases, and DigitalOcean deployment. I need you to build a complete, production-ready system for managing AI voice qualification calls with smart state management.
+
+## PROJECT CONTEXT
+
+We use Vapi.ai for AI voice phone calls to qualify consumers for final expense insurance before transferring them to licensed agents. We have two critical problems:
+
+1. **Mid-Call Disconnections**: If a caller gets disconnected during the qualification questions, they have to start over from question 1 when they call back
+2. **Failed Agent Transfers**: When a qualified caller is transferred to an agent but no one picks up, they must go through the entire 2-minute qualification again on the next call
+
+## OBJECTIVE
+
+Build a system that:
+- Saves qualification progress after each question is answered
+- Resumes qualification from the last unanswered question if caller gets disconnected
+- Bypasses the AI entirely and transfers directly to agents if caller was already qualified but agent didn't answer
+- Expires saved qualification data after 30 minutes
+
+## THE 4 QUALIFICATION QUESTIONS (All must be "Yes" to qualify)
+
+1. **Living Situation**: "Do you live independently and not in a nursing home or assisted living facility?"
+2. **Power of Attorney**: "Do you make your own financial decisions without the need for a power of attorney?"
+3. **Active Payment Method**: "If we find a plan that meets your needs and stays within your budget, do you have an active bank account or credit card to fund the policy?"
+4. **Time to Speak to Agent**: "Do you have a few minutes to see how much coverage we can get you qualified for with a licensed agent?"
+
+## TECHNICAL REQUIREMENTS
+
+**Backend**: Node.js with Express
+**Database**: DigitalOcean Managed PostgreSQL Database
+**Voice AI Platform**: Vapi.ai (we already have an account)
+**Deployment Platform**: DigitalOcean App Platform
+**GitHub Repository**: https://github.com/bbarnes4318/fe-ai.git
+
+## DELIVERABLES REQUIRED
+
+Please provide the following in order, with COMPLETE code (no placeholders or "rest of code here" comments):
+
+### 1. Project Structure & Files
+- Complete directory structure
+- All necessary files with proper naming
+- `.gitignore` file appropriate for Node.js projects
+- README.md with project overview
+
+### 2. Database Schema
+- Full PostgreSQL schema optimized for DigitalOcean Managed Database
+- Migration script that works with DigitalOcean PostgreSQL
+- Include connection pooling best practices for DigitalOcean
+- Explain each column's purpose
+
+### 3. Complete Backend API
+- Full Express.js server code with all endpoints
+- Include these specific webhooks that Vapi will call:
+  - `/vapi/assistant-request` (when call starts)
+  - `/vapi/webhook` (for all Vapi events)
+  - Health check endpoint for DigitalOcean App Platform
+- Proper error handling and logging
+- Environment variable configuration for DigitalOcean
+- Database connection using DigitalOcean connection string format
+- Connection pooling optimized for DigitalOcean Managed Database
+
+### 4. DigitalOcean Configuration
+- Step-by-step guide to create DigitalOcean Managed PostgreSQL Database
+- How to get database connection credentials from DigitalOcean
+- Complete App Platform app spec file (YAML) for deployment
+- Environment variables setup in App Platform
+- How to connect App Platform app to Managed Database
+
+### 5. Vapi Configuration Guide
+- Step-by-step instructions for configuring webhooks in Vapi dashboard
+- Complete assistant configuration (JSON format) including:
+  - Dynamic system prompt that adapts based on caller status
+  - Custom function definitions (save_answer, transfer_to_agent)
+  - Voice settings
+  - Transfer phone configuration
+- Exact menu paths to find all settings
+
+### 6. Environment Setup
+- Complete `.env` file template with DigitalOcean-specific variables
+- `.env.example` for GitHub
+- `package.json` with all dependencies and DigitalOcean-optimized scripts
+- Installation instructions
+
+### 7. GitHub Integration
+- How to push code to https://github.com/bbarnes4318/fe-ai.git
+- How to connect DigitalOcean App Platform to this GitHub repo
+- Auto-deployment setup from GitHub pushes
+
+### 8. Local Testing Guide
+- How to test locally with DigitalOcean database
+- How to test locally using ngrok
+- Sample curl commands to test each endpoint
+- How to simulate Vapi webhook calls for testing
+
+### 9. Deployment Checklist
+- Step-by-step deployment to DigitalOcean App Platform
+- How to configure environment variables in App Platform
+- How to link Managed Database to App Platform
+- Security considerations specific to DigitalOcean
+- SSL/HTTPS configuration (automatic with App Platform)
+- How to view logs in DigitalOcean
+- How to verify the system is working correctly
+
+### 10. Monitoring & Troubleshooting
+- How to check App Platform logs
+- How to monitor database performance in DigitalOcean
+- Common issues and solutions
+- How to debug failed webhooks
+
+## SPECIFIC IMPLEMENTATION REQUIREMENTS
+
+**Database Logic:**
+- Store caller progress by phone number
+- Track which questions have been answered (boolean fields)
+- Track if caller is awaiting agent transfer
+- Auto-expire qualifications after 30 minutes
+- Handle race conditions (multiple calls from same number)
+- Use DigitalOcean PostgreSQL connection pooling
+
+**API Logic:**
+- When call starts, check database for existing caller data
+- Return different prompts to Vapi based on caller status:
+  - New caller → Ask all 4 questions
+  - Partial progress → Resume at next unanswered question
+  - Already qualified, awaiting transfer → Skip questions, transfer immediately
+- Save each answer as it's received via webhook
+- Mark as disqualified if any answer is "No"
+- Mark as qualified and awaiting transfer when all 4 answers are "Yes"
+- Clear "awaiting transfer" flag only when agent successfully picks up
+- Include health check endpoint that App Platform can ping
+
+**Vapi Integration:**
+- Use Vapi's `assistant-request` webhook to provide dynamic context
+- Define custom functions that Vapi AI can call
+- Handle `function-call` webhooks when AI invokes our functions
+- Handle `status-update` webhooks to track transfer success/failure
+- Properly authenticate incoming webhooks from Vapi
+
+**DigitalOcean Specific:**
+- Use DigitalOcean's DATABASE_URL format for connection
+- Implement proper SSL connection for managed database
+- Configure health checks for App Platform
+- Use environment variables from App Platform
+- Optimize for App Platform's deployment process
+
+**Error Handling:**
+- Database connection failures
+- Invalid webhook signatures
+- Missing environment variables
+- Caller data not found scenarios
+- App Platform specific errors
+
+## OUTPUT FORMAT REQUIREMENTS
+
+For each deliverable:
+1. **Start with a clear section header** (e.g., "## 1. Project Structure")
+2. **Show exact file paths** (e.g., `src/server.js`, `database/schema.sql`)
+3. **Provide the complete code** in code blocks with language specified
+4. **Add inline comments** explaining complex logic
+5. **Include a brief explanation** after each code block
+6. **No placeholders** - show full, working code every time
+7. **Show DigitalOcean-specific commands** where applicable
+
+## QUESTIONS TO ANSWER AS YOU BUILD
+
+- How do I create a DigitalOcean Managed PostgreSQL database?
+- How do I get the connection string from DigitalOcean?
+- Where exactly in the Vapi dashboard do I configure the webhook URL?
+- How do I deploy to DigitalOcean App Platform from GitHub?
+- How do I secure the webhook endpoint so only Vapi can call it?
+- What's the App Platform app spec YAML structure?
+- How do I link the database to my App Platform app?
+- How do I configure environment variables in App Platform?
+- What's the exact format of webhooks Vapi sends?
+- How do I view logs in DigitalOcean App Platform?
+
+## CONSTRAINTS
+
+- Keep code simple and readable - we need to maintain this
+- Use modern JavaScript (ES6+) but avoid overly complex patterns
+- Minimize dependencies - only use well-maintained packages
+- All database queries must use parameterized statements (SQL injection prevention)
+- Include proper logging for debugging production issues
+- Code must be optimized for DigitalOcean App Platform deployment
+- Must work with DigitalOcean Managed PostgreSQL connection format
+
+## DEPLOYMENT TARGETS
+
+**Database**: DigitalOcean Managed PostgreSQL (will be created)
+**Application**: DigitalOcean App Platform (will be deployed from GitHub)
+**Repository**: https://github.com/bbarnes4318/fe-ai.git (already created)
+
+## FINAL REQUEST
+
+Walk me through this implementation step-by-step. Start with:
+1. Project file structure ready for GitHub
+2. Database schema and connection setup for DigitalOcean
+3. Complete backend code
+4. DigitalOcean setup (Database + App Platform)
+5. GitHub integration and deployment
+6. Vapi configuration
+7. Testing and verification
+
+Treat me as a developer who understands code but has never used Vapi.ai or deployed to DigitalOcean App Platform before.
+
+Provide complete, copy-paste ready code for every file. Include all commands needed to set everything up.
+
+Begin now with: "## VAPI QUALIFICATION SYSTEM - COMPLETE DIGITALOCEAN IMPLEMENTATION GUIDE"
